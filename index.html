@@ -80,6 +80,9 @@ h2{margin:0 0 4px;font-size:19px}
 .setcard .meta b{display:block;font-size:16px;line-height:1.25}
 .setcard .meta span{display:block;font-size:13px;color:var(--muted)}
 .setcard button{flex:none;width:auto;padding:9px 16px;font-size:15px}
+.setcard.locked{opacity:.72}
+.setcard.locked .swatch{filter:grayscale(65%)}
+.examdone-tag{display:inline-flex;align-items:center;gap:4px;background:#16a34a;color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.03em;padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:middle}
 .netstatus{font-size:12px;color:var(--muted);text-align:center;margin-top:2px}
 .netstatus.off{color:#dc2626;font-weight:600}
 
@@ -1062,7 +1065,7 @@ const SETS = [
   {id:'nutrition',  name:'Nutrition & Digestion',icon:'🍎', color:'#65a30d', subject:'science', text:NUTRITION},
   {id:'english',    name:'Units 1-6 Revision',   icon:'📖', color:'#3b82f6', subject:'english', text:ENGLISH},
   {id:'engcomm',    name:'Conversation & Idioms',icon:'💬', color:'#06b6d4', subject:'engcomm', text:ENGLISHCOMM},
-  {id:'health',     name:'Body, Relationships & Risks', icon:'❤️', color:'#f43f5e', subject:'health', text:HEALTH},
+  {id:'health',     name:'Body, Relationships & Risks', icon:'❤️', color:'#f43f5e', subject:'health', text:HEALTH, locked:true},
   {id:'faces',      name:'Guess Who? Class Portraits', icon:'🎨', color:'#e11d48', subject:'extra',
     list: window.FACES.map(f => ({ q:'Who is this?', correct:f.name, wrong:window.FACES.filter(x => x.name !== f.name).map(x => x.name), img:f.src }))}
 ];
@@ -1173,12 +1176,19 @@ function buildSetList(){
     const heading = document.createElement('div'); heading.className = 'subjhead'; heading.textContent = subj.name;
     box.appendChild(heading);
     sets.forEach(set => {
-      const row = document.createElement('div'); row.className = 'setcard';
+      const row = document.createElement('div'); row.className = 'setcard' + (set.locked ? ' locked' : '');
       const best = bestLocal(set.id);
+      const tag = set.locked ? '<span class="examdone-tag">✅ EXAM DONE</span>' : '';
       row.innerHTML = `<div class="swatch" style="background:${set.color}">${set.icon}</div>
-        <div class="meta"><b>${set.name}</b><span>${set.list.length} questions${best?' · best '+best:''}</span></div>`;
-      const btn = document.createElement('button'); btn.className = 'btn gold'; btn.textContent = 'Play'; btn.type = 'button';
-      btn.addEventListener('click', () => startRun(set));
+        <div class="meta"><b>${set.name}${tag}</b><span>${set.list.length} questions${best?' · best '+best:''}</span></div>`;
+      const btn = document.createElement('button'); btn.type = 'button';
+      if(set.locked){
+        btn.className = 'btn ghost'; btn.textContent = '🏆 Leaderboard';
+        btn.addEventListener('click', () => openBoards(set.id));
+      } else {
+        btn.className = 'btn gold'; btn.textContent = 'Play';
+        btn.addEventListener('click', () => startRun(set));
+      }
       row.appendChild(btn); box.appendChild(row);
     });
   });
@@ -1433,9 +1443,10 @@ async function renderBoard(setId, list, status, mine){
 }
 function loadLeaderboard(){ return renderBoard(curSet.id, $('lblist'), $('lbstatus'), true); }
 function loadBoardView(){ return renderBoard($('boardTopic').value, $('bdlist'), $('bdstatus'), false); }
-function openBoards(){
+function openBoards(presetId){
   const sel = $('boardTopic');
   if(!sel.options.length){ SETS.forEach(st => { const o = document.createElement('option'); o.value = st.id; o.textContent = st.icon + ' ' + st.name; sel.appendChild(o); }); }
+  if(presetId) sel.value = presetId;
   showView('boards'); loadBoardView();
 }
 
@@ -1446,7 +1457,7 @@ $('quitBtn').addEventListener('click', () => { token++; cancelAnimationFrame(raf
 $('playAgain').addEventListener('click', () => startRun(curSet));
 $('backHome').addEventListener('click', () => { showView('home'); buildSetList(); });
 $('lbRefresh').addEventListener('click', loadLeaderboard);
-$('viewBoards').addEventListener('click', openBoards);
+$('viewBoards').addEventListener('click', () => openBoards());
 $('boardTopic').addEventListener('change', loadBoardView);
 $('bdRefresh').addEventListener('click', loadBoardView);
 $('bdBack').addEventListener('click', () => { showView('home'); buildSetList(); });
